@@ -1,39 +1,18 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/app-shell";
 import { EntityCard } from "@/components/common/entity-card";
-import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/card";
-import { useToast } from "@/components/ui/toast";
+import { NewWorkflowButton } from "@/components/workflow/new-workflow-modal";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/client";
 import { Layers } from "lucide-react";
 
 export default function WorkflowsPage() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["workflows"],
     queryFn: () => api.workflows.list({ limit: 100 }),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      api.workflows.create({ name: `Workflow ${Date.now()}`, description: "" }),
-    onSuccess: (wf) => {
-      void queryClient.invalidateQueries({ queryKey: ["workflows"] });
-      router.push(`/workflows/${wf.id}/edit`);
-    },
-    onError: (err) =>
-      toast({
-        title: "Create failed",
-        description: formatApiError(err),
-        variant: "error",
-      }),
   });
 
   if (error) {
@@ -51,12 +30,7 @@ export default function WorkflowsPage() {
         title="Workflows"
         description="Design and version multi-agent workflows"
         actions={
-          <Button
-            onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending}
-          >
-            New workflow
-          </Button>
+          <NewWorkflowButton>New workflow</NewWorkflowButton>
         }
       />
 
@@ -85,11 +59,7 @@ export default function WorkflowsPage() {
           title="No workflows yet"
           description="Start from scratch or clone a template."
           icon={<Layers className="h-8 w-8" />}
-          action={
-            <Button onClick={() => createMutation.mutate()}>
-              Create workflow
-            </Button>
-          }
+          action={<NewWorkflowButton>Create workflow</NewWorkflowButton>}
         />
       )}
     </div>

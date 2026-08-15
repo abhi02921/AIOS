@@ -54,10 +54,22 @@ export class WorkflowsService {
   async create(dto: CreateWorkflowDto) {
     const workspaceId =
       await this.workspacesService.resolveDefaultWorkspaceId();
+    const { graphSpec, ...meta } = dto;
+    if (graphSpec) {
+      const created = await this.dataSource.transaction((manager) =>
+        this.createWithInitialVersionInTransaction(
+          manager,
+          workspaceId,
+          meta,
+          graphSpec,
+        ),
+      );
+      return this.findOne(created.workflowId);
+    }
     const workflow = await this.createInTransaction(
       this.dataSource.manager,
       workspaceId,
-      dto,
+      meta,
     );
     return toWorkflowSummary(workflow);
   }

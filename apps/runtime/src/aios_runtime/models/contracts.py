@@ -98,13 +98,15 @@ class ToolSnapshot(BaseModel):
 class AgentVersionSnapshot(BaseModel):
     agentId: str
     agentVersionId: str
-    role: str
-    goal: str
+    role: str | None = None
+    goal: str | None = None
     systemPrompt: str
     modelProvider: Literal["openai", "anthropic", "ollama", "fake"]
     modelId: str
-    temperature: float = 0.2
+    temperature: float | None = None
     maxTokens: int | None = None
+    supportsTemperature: bool | None = None
+    supportsMaxTokens: bool | None = None
     memoryType: Literal["none", "session"] = "none"
     retryMax: int = 2
     retryBackoffMs: int = 500

@@ -1,6 +1,9 @@
 import type { GraphSpec, JsonObject } from '@aios/shared';
 import { Type } from 'class-transformer';
 import {
+  ArrayMinSize,
+  IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -19,6 +22,10 @@ export class CreateWorkflowDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  @IsOptional()
+  @IsObject()
+  graphSpec?: GraphSpec;
 }
 
 export class UpdateWorkflowDto {
@@ -88,3 +95,24 @@ export class ListWorkflowsQueryDto {
 }
 
 export type WorkflowGraphSpecBody = JsonObject & GraphSpec;
+
+export class GenerateWorkflowChatMessageDto {
+  @IsIn(['user', 'assistant'] as const)
+  role!: 'user' | 'assistant';
+
+  @IsString()
+  @IsNotEmpty()
+  content!: string;
+}
+
+export class GenerateWorkflowDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => GenerateWorkflowChatMessageDto)
+  messages!: GenerateWorkflowChatMessageDto[];
+
+  @IsOptional()
+  @IsObject()
+  currentGraphSpec?: GraphSpec;
+}

@@ -13,6 +13,7 @@ from aios_runtime.router.providers.fake_model import (
     ModelToolDefinition,
     ModelUsage,
 )
+from aios_runtime.router.sampling import sampling_max_tokens, sampling_temperature
 
 
 class OllamaProvider:
@@ -25,16 +26,25 @@ class OllamaProvider:
         model: str,
         messages: list[ModelMessage],
         tools: list[ModelToolDefinition] | None = None,
-        temperature: float = 0.2,
+        temperature: float | None = None,
         max_tokens: int | None = None,
         timeout: float | None = None,
+        supports_temperature: bool | None = None,
+        supports_max_tokens: bool | None = None,
     ) -> ModelResult:
         started = time.perf_counter()
+        options: dict[str, object] = {}
+        sampled_temperature = sampling_temperature(model, temperature, supports_temperature)
+        sampled_max_tokens = sampling_max_tokens(model, max_tokens, supports_max_tokens)
+        if sampled_temperature is not None:
+            options["temperature"] = sampled_temperature
+        if sampled_max_tokens is not None:
+            options["num_predict"] = sampled_max_tokens
         payload = {
             "model": model,
             "messages": [{"role": message.role, "content": message.content} for message in messages],
             "stream": False,
-            "options": {"temperature": temperature},
+            "options": options,
         }
         try:
             async with httpx.AsyncClient(timeout=timeout or 60) as client:

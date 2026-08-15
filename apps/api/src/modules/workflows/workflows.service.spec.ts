@@ -92,6 +92,30 @@ describe('WorkflowsService', () => {
     service = module.get(WorkflowsService);
   });
 
+  it('creates an initial version when graphSpec is provided', async () => {
+    jest.spyOn(service, 'createWithInitialVersionInTransaction').mockResolvedValue({
+      workflowId: 'wf_new',
+      versionId: 'wv_new',
+    });
+    jest.spyOn(service, 'findOne').mockResolvedValue({
+      id: 'wf_new',
+      name: 'AI wf',
+    } as never);
+
+    const result = await service.create({
+      name: 'AI wf',
+      graphSpec: {
+        schemaVersion: '1.0',
+        meta: { name: 'AI wf' },
+        nodes: [],
+        edges: [],
+      },
+    });
+
+    expect(dataSource.transaction).toHaveBeenCalled();
+    expect(result).toMatchObject({ id: 'wf_new' });
+  });
+
   it('rejects version save on optimistic conflict', async () => {
     jest.spyOn(service, 'requireActiveWorkflow').mockResolvedValue({
       id: 'wf_1',

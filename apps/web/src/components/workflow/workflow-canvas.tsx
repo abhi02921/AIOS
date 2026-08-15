@@ -18,7 +18,6 @@ import {
   type Node,
   type NodeChange,
 } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
 import {
   NODE_REGISTRY,
   NodeType,
@@ -26,6 +25,7 @@ import {
   type GraphNode,
   type NodeType as NodeTypeValue,
 } from "@aios/shared";
+import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   createDefaultNode,
@@ -67,6 +67,7 @@ function CanvasInner({
   const [nodes, setNodes, onNodesChange] = useNodesState(initial.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initial.edges);
   const { screenToFlowPosition, fitView } = useReactFlow();
+  const { resolvedTheme } = useTheme();
   const fittedWorkflowRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -202,6 +203,7 @@ function CanvasInner({
   const handleNodesChange = useCallback(
     (changes: NodeChange<CanvasNode>[]) => {
       onNodesChange(changes);
+      if (readOnly) return;
       if (!changes.some((change) => change.type === "remove")) return;
 
       const nextNodes = applyNodeChanges(changes, nodes);
@@ -214,16 +216,17 @@ function CanvasInner({
       setEdges(nextEdges);
       syncToStore(nextNodes, nextEdges);
     },
-    [edges, nodes, onNodesChange, setEdges, syncToStore],
-  );
+      [readOnly, edges, nodes, onNodesChange, setEdges, syncToStore],
+    );
 
   const handleEdgesChange = useCallback(
     (changes: EdgeChange<CanvasEdge>[]) => {
       onEdgesChange(changes);
+      if (readOnly) return;
       if (!changes.some((change) => change.type === "remove")) return;
       syncToStore(nodes, applyEdgeChanges(changes, edges));
     },
-    [edges, nodes, onEdgesChange, syncToStore],
+    [readOnly, edges, nodes, onEdgesChange, syncToStore],
   );
 
   const onSelectionChange = useCallback(
@@ -294,8 +297,8 @@ function CanvasInner({
       <ReactFlow
         nodes={displayNodes}
         edges={edges}
-        onNodesChange={readOnly ? undefined : handleNodesChange}
-        onEdgesChange={readOnly ? undefined : handleEdgesChange}
+        onNodesChange={handleNodesChange}
+        onEdgesChange={handleEdgesChange}
         onConnect={onConnect}
         onNodeDragStop={onNodeDragStop}
         onSelectionChange={onSelectionChange}
@@ -304,7 +307,9 @@ function CanvasInner({
         nodesDraggable={!readOnly}
         nodesConnectable={!readOnly}
         elementsSelectable
+        deleteKeyCode={readOnly ? null : "Backspace"}
         fitView
+        colorMode={resolvedTheme === "light" ? "light" : "dark"}
         proOptions={{ hideAttribution: true }}
         aria-label="Workflow canvas"
       >

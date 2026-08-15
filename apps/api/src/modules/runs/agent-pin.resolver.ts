@@ -1,9 +1,15 @@
-import type { AgentVersionSnapshot, ToolSnapshot } from '@aios/shared';
+import {
+  modelSupportsMaxTokens,
+  modelSupportsTemperature,
+  type AgentVersionSnapshot,
+  type ToolSnapshot,
+} from '@aios/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AgentVersionsService } from '../agents/agent-versions.service.js';
 import { AgentsService } from '../agents/agents.service.js';
 import type { AgentVersionResponse } from '../agents/mappers/agent.mapper.js';
+import { parseStoredTemperature } from '../agents/utils/agent-instructions.util';
 import { ConnectorsService } from '../connectors/connectors.service';
 import { ToolsService } from '../tools/tools.service';
 
@@ -40,7 +46,7 @@ export class AgentPinResolver {
         systemPrompt: loaded.version.systemPrompt,
         modelProvider: loaded.version.modelProvider,
         modelId: loaded.version.modelId,
-        temperature: Number(loaded.version.temperature),
+        temperature: parseStoredTemperature(loaded.version.temperature),
         maxTokens: loaded.version.maxTokens,
         memoryType: loaded.version.memoryType,
         retryMax: loaded.version.retryMax,
@@ -78,7 +84,7 @@ export class AgentPinResolver {
       systemPrompt: loaded.version.systemPrompt,
       modelProvider: loaded.version.modelProvider,
       modelId: loaded.version.modelId,
-      temperature: Number(loaded.version.temperature),
+      temperature: parseStoredTemperature(loaded.version.temperature),
       maxTokens: loaded.version.maxTokens,
       memoryType: loaded.version.memoryType,
       retryMax: loaded.version.retryMax,
@@ -169,6 +175,8 @@ export class AgentPinResolver {
       modelId: response.modelId,
       temperature: response.temperature,
       maxTokens: response.maxTokens,
+      supportsTemperature: modelSupportsTemperature(response.modelId),
+      supportsMaxTokens: modelSupportsMaxTokens(response.modelId),
       memoryType: response.memoryType,
       retryMax: response.retryMax,
       retryBackoffMs: response.retryBackoffMs,

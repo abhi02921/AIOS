@@ -16,6 +16,7 @@ import {
   ErrorState,
   Skeleton,
 } from "@/components/ui/card";
+import { NewWorkflowButton } from "@/components/workflow/new-workflow-modal";
 import { api } from "@/lib/api/endpoints";
 
 export default function DashboardPage() {
@@ -68,11 +69,9 @@ export default function DashboardPage() {
         description="Build, run, and monitor AI agent workflows"
         actions={
           <>
-            <Link href="/workflows?new=1">
-              <Button>
-                <Plus className="h-4 w-4" /> New workflow
-              </Button>
-            </Link>
+            <NewWorkflowButton>
+              <Plus className="h-4 w-4" /> New workflow
+            </NewWorkflowButton>
             <Link href="/templates">
               <Button variant="secondary">
                 <Layers className="h-4 w-4" /> Templates

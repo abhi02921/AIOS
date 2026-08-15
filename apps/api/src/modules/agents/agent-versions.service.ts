@@ -1,3 +1,4 @@
+import { MemoryType } from '@aios/shared';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
@@ -12,6 +13,7 @@ import { AgentVersionConfigDto } from './dto/agent.dto';
 import { AgentVersion } from './entities/agent-version.entity';
 import { AgentVersionTool } from './entities/agent-version-tool.entity';
 import { toAgentVersionResponse } from './mappers/agent.mapper';
+import { resolveAgentInstructions } from './utils/agent-instructions.util';
 
 @Injectable()
 export class AgentVersionsService {
@@ -89,15 +91,15 @@ export class AgentVersionsService {
       id: generateUuidV7(),
       agentId,
       versionNumber,
-      role: dto.role,
-      goal: dto.goal,
-      systemPrompt: dto.systemPrompt,
+      role: dto.role?.trim() || null,
+      goal: dto.goal?.trim() || null,
+      systemPrompt: resolveAgentInstructions(dto),
       modelProvider: dto.modelProvider,
       modelId: dto.modelId,
-      temperature: dto.temperature.toFixed(2),
+      temperature: dto.temperature == null ? null : dto.temperature.toFixed(2),
       maxTokens: dto.maxTokens ?? null,
-      memoryType: dto.memoryType,
-      retryMax: dto.retryMax ?? 0,
+      memoryType: dto.memoryType ?? MemoryType.SESSION,
+      retryMax: dto.retryMax ?? 2,
       retryBackoffMs: dto.retryBackoffMs ?? 0,
       timeoutSeconds: dto.timeoutSeconds ?? null,
       guardrails: dto.guardrails ?? {},
@@ -157,7 +159,9 @@ export class AgentVersionsService {
     }
 
     for (const tool of tools) {
-      const catalog = await manager.findOne(Tool, { where: { id: tool.toolId } });
+      const catalog = await manager.findOne(Tool, {
+        where: { id: tool.toolId },
+      });
       if (!catalog) {
         throw validationProblem(`Tool ${tool.toolId} was not found`);
       }

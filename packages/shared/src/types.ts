@@ -204,13 +204,15 @@ export interface RunState {
 export interface AgentVersionSnapshot {
   agentId: UUID;
   agentVersionId: UUID;
-  role: string;
-  goal: string;
+  role: string | null;
+  goal: string | null;
   systemPrompt: string;
   modelProvider: ModelProvider;
   modelId: string;
-  temperature: number;
+  temperature: number | null;
   maxTokens?: number | null;
+  supportsTemperature?: boolean;
+  supportsMaxTokens?: boolean;
   memoryType: MemoryType;
   retryMax: number;
   retryBackoffMs: number;

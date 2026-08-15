@@ -69,6 +69,8 @@ class AgentHarness:
                     timeout=self._snapshot.timeoutSeconds,
                     retry_max=self._snapshot.retryMax,
                     retry_backoff_ms=self._snapshot.retryBackoffMs,
+                    supports_temperature=self._snapshot.supportsTemperature,
+                    supports_max_tokens=self._snapshot.supportsMaxTokens,
                 )
             )
             total_prompt += result.usage.prompt_tokens

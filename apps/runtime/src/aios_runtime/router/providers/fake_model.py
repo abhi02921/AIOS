@@ -50,9 +50,11 @@ class FakeModelProvider:
         model: str,
         messages: list[ModelMessage],
         tools: list[ModelToolDefinition] | None = None,
-        temperature: float = 0.2,
+        temperature: float | None = None,
         max_tokens: int | None = None,
         timeout: float | None = None,
+        supports_temperature: bool | None = None,
+        supports_max_tokens: bool | None = None,
     ) -> ModelResult:
         started = time.perf_counter()
         last_user = next((message.content for message in reversed(messages) if message.role == "user"), "")

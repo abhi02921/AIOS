@@ -11,9 +11,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { WorkflowsService } from './workflows.service';
+import { WorkflowGenerateService } from './workflow-generate.service';
 import {
   CreateWorkflowDto,
   CreateWorkflowVersionDto,
+  GenerateWorkflowDto,
   ImportWorkflowDto,
   ListWorkflowsQueryDto,
   UpdateWorkflowDto,
@@ -22,7 +24,10 @@ import {
 
 @Controller('workflows')
 export class WorkflowsController {
-  constructor(private readonly workflowsService: WorkflowsService) {}
+  constructor(
+    private readonly workflowsService: WorkflowsService,
+    private readonly workflowGenerateService: WorkflowGenerateService,
+  ) {}
 
   @Get()
   list(@Query() query: ListWorkflowsQueryDto) {
@@ -32,6 +37,11 @@ export class WorkflowsController {
   @Post()
   create(@Body() dto: CreateWorkflowDto) {
     return this.workflowsService.create(dto);
+  }
+
+  @Post('generate')
+  generate(@Body() dto: GenerateWorkflowDto) {
+    return this.workflowGenerateService.generate(dto);
   }
 
   @Post('import')

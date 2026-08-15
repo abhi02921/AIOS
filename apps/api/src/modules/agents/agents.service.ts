@@ -192,12 +192,13 @@ export class AgentsService {
     const cloneDto: CreateAgentDto = {
       name: dto.name ?? `Copy of ${source.name}`,
       description: source.description ?? undefined,
-      role: version.role,
-      goal: version.goal,
-      systemPrompt: version.systemPrompt,
+      role: version.role ?? undefined,
+      goal: version.goal ?? undefined,
+      instructions: version.systemPrompt,
       modelProvider: version.modelProvider,
       modelId: version.modelId,
-      temperature: Number(version.temperature),
+      temperature:
+        version.temperature == null ? null : Number(version.temperature),
       maxTokens: version.maxTokens ?? undefined,
       memoryType: version.memoryType,
       retryMax: version.retryMax,

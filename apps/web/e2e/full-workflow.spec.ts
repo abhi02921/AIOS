@@ -20,10 +20,11 @@ interface GraphNode {
 }
 
 interface AgentVersion {
-  role: string;
-  goal: string;
+  role?: string | null;
+  goal?: string | null;
+  instructions?: string;
   systemPrompt: string;
-  temperature: number;
+  temperature: number | null;
   maxTokens: number | null;
   memoryType: string;
   retryMax: number;
@@ -104,7 +105,7 @@ async function provisionFakeSdlc(context: APIRequestContext): Promise<string> {
     await api(context, "POST", `/agents/${agentId}/versions`, {
       role: current.role,
       goal: current.goal,
-      systemPrompt: current.systemPrompt,
+      instructions: current.instructions ?? current.systemPrompt,
       modelProvider: "fake",
       modelId: "fake-1",
       temperature: current.temperature,

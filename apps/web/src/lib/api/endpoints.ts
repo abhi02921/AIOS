@@ -29,12 +29,13 @@ export interface AgentDetail extends AgentSummary {
 export interface AgentVersion {
   id: string;
   versionNumber: number;
-  role: string;
-  goal: string;
+  role?: string | null;
+  goal?: string | null;
+  instructions: string;
   systemPrompt: string;
   modelProvider: string;
   modelId: string;
-  temperature: number;
+  temperature: number | null;
   maxTokens?: number | null;
   memoryType: string;
   retryMax: number;
@@ -48,19 +49,49 @@ export interface AgentVersion {
 export interface CreateAgentPayload {
   name: string;
   description?: string;
-  role: string;
-  goal: string;
-  systemPrompt: string;
+  instructions?: string;
+  systemPrompt?: string;
+  role?: string;
+  goal?: string;
   modelProvider: string;
   modelId: string;
-  temperature: number;
+  temperature?: number | null;
   maxTokens?: number;
-  memoryType: string;
+  memoryType?: string;
   retryMax?: number;
   retryBackoffMs?: number;
   timeoutSeconds?: number;
   guardrails?: Record<string, unknown>;
-  tools?: Array<{ toolId: string; config: JsonObject }>;
+  tools?: Array<{ toolId: string; config?: JsonObject }>;
+}
+
+export interface AgentGenerateDraft {
+  name: string;
+  description?: string;
+  instructions: string;
+  modelProvider: string;
+  modelId: string;
+  temperature?: number | null;
+  memoryType: string;
+  tools: Array<{ toolId: string; config?: JsonObject }>;
+}
+
+export interface AgentGenerateResponse {
+  message: string;
+  draft: AgentGenerateDraft | null;
+  canCreate: boolean;
+}
+
+export interface WorkflowGenerateDraft {
+  name: string;
+  description?: string;
+  graphSpec: GraphSpec;
+}
+
+export interface WorkflowGenerateResponse {
+  message: string;
+  draft: WorkflowGenerateDraft | null;
+  canCreate: boolean;
 }
 
 export interface WorkflowDetail extends WorkflowSummary {
@@ -150,7 +181,13 @@ export interface ConnectorConnectionSummary {
 export interface ProviderSummary {
   id: string;
   name: string;
-  models: Array<{ id: string; name?: string; label?: string }>;
+  models: Array<{
+    id: string;
+    name?: string;
+    label?: string;
+    supportsTemperature?: boolean;
+    supportsMaxTokens?: boolean;
+  }>;
   configured: boolean;
 }
 
@@ -207,6 +244,16 @@ export const api = {
     get: (id: string) => apiRequest<AgentDetail>(`/agents/${id}`),
     create: (payload: CreateAgentPayload) =>
       apiRequest<AgentDetail>("/agents", { method: "POST", body: payload }),
+    generate: (payload: {
+      messages: Array<{ role: "user" | "assistant"; content: string }>;
+      modelProvider?: string;
+      modelId?: string;
+      draft?: Partial<AgentGenerateDraft>;
+    }) =>
+      apiRequest<AgentGenerateResponse>("/agents/generate", {
+        method: "POST",
+        body: payload,
+      }),
     update: (id: string, payload: { name?: string; description?: string }) =>
       apiRequest<AgentDetail>(`/agents/${id}`, {
         method: "PATCH",
@@ -249,7 +296,11 @@ export const api = {
       );
     },
     get: (id: string) => apiRequest<WorkflowDetail>(`/workflows/${id}`),
-    create: (payload: { name: string; description?: string }) =>
+    create: (payload: {
+      name: string;
+      description?: string;
+      graphSpec?: GraphSpec;
+    }) =>
       apiRequest<WorkflowDetail>("/workflows", {
         method: "POST",
         body: payload,
@@ -287,6 +338,16 @@ export const api = {
       apiRequest<{ graphSpec: GraphSpec; meta: Record<string, unknown> }>(
         `/workflows/${id}/export`,
       ),
+    generate: (
+      messages: Array<{ role: "user" | "assistant"; content: string }>,
+      currentGraphSpec?: GraphSpec,
+    ) =>
+      apiRequest<WorkflowGenerateResponse>("/workflows/generate", {
+        method: "POST",
+        body: currentGraphSpec
+          ? { messages, currentGraphSpec }
+          : { messages },
+      }),
     import: (payload: {
       meta: { name: string; description?: string };
       graphSpec: GraphSpec;
@@ -502,7 +563,7 @@ export const api = {
     list: () =>
       apiRequest<{ providers: ProviderSummary[] }>("/providers").then(
         (res) => ({
-          items: res.providers,
+          items: res.providers ?? [],
         }),
       ),
   },

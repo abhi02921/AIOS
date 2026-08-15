@@ -16,6 +16,46 @@ from aios_runtime.router.providers.fake_model import (
     ModelToolDefinition,
     ModelUsage,
 )
+from aios_runtime.router.sampling import model_supports_max_tokens, sampling_max_tokens, sampling_temperature
+
+
+def build_openai_request(
+    *,
+    model: str,
+    messages: list[ModelMessage],
+    tools: list[ModelToolDefinition] | None,
+    temperature: float | None,
+    max_tokens: int | None,
+    timeout: float | None,
+    supports_temperature: bool | None = None,
+    supports_max_tokens: bool | None = None,
+) -> dict[str, Any]:
+    request: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": message.role, "content": message.content} for message in messages],
+        "timeout": timeout or 60,
+    }
+    sampled_temperature = sampling_temperature(model, temperature, supports_temperature)
+    sampled_max_tokens = sampling_max_tokens(model, max_tokens, supports_max_tokens)
+    if sampled_temperature is not None:
+        request["temperature"] = sampled_temperature
+    if sampled_max_tokens is not None:
+        request["max_tokens"] = sampled_max_tokens
+    elif max_tokens is not None and not model_supports_max_tokens(model, supports_max_tokens):
+        request["max_completion_tokens"] = max_tokens
+    if tools:
+        request["tools"] = [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.parameters,
+                },
+            }
+            for tool in tools
+        ]
+    return request
 
 
 class OpenAIProvider:
@@ -28,30 +68,23 @@ class OpenAIProvider:
         model: str,
         messages: list[ModelMessage],
         tools: list[ModelToolDefinition] | None = None,
-        temperature: float = 0.2,
+        temperature: float | None = None,
         max_tokens: int | None = None,
         timeout: float | None = None,
+        supports_temperature: bool | None = None,
+        supports_max_tokens: bool | None = None,
     ) -> ModelResult:
         started = time.perf_counter()
-        request: dict[str, Any] = {
-            "model": model,
-            "messages": [{"role": message.role, "content": message.content} for message in messages],
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "timeout": timeout or 60,
-        }
-        if tools:
-            request["tools"] = [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": tool.name,
-                        "description": tool.description,
-                        "parameters": tool.parameters,
-                    },
-                }
-                for tool in tools
-            ]
+        request = build_openai_request(
+            model=model,
+            messages=messages,
+            tools=tools,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            supports_temperature=supports_temperature,
+            supports_max_tokens=supports_max_tokens,
+        )
         try:
             response = await self._client.chat.completions.create(**request)
         except Exception as exc:  # noqa: BLE001

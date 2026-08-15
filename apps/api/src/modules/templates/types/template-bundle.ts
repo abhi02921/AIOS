@@ -16,12 +16,13 @@ export interface TemplateBundleAgent {
   key: string;
   name: string;
   description?: string;
-  role: string;
-  goal: string;
-  systemPrompt: string;
+  role?: string;
+  goal?: string;
+  instructions?: string;
+  systemPrompt?: string;
   modelProvider: ModelProvider;
   modelId: string;
-  temperature: number;
+  temperature?: number | null;
   maxTokens?: number;
   memoryType: MemoryType;
   retryMax?: number;

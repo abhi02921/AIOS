@@ -29,11 +29,13 @@ class InvokeRequest:
     model: str
     messages: list[ModelMessage]
     tools: list[ModelToolDefinition] | None = None
-    temperature: float = 0.2
+    temperature: float | None = None
     max_tokens: int | None = None
     timeout: float | None = None
     retry_max: int = 2
     retry_backoff_ms: int = 500
+    supports_temperature: bool | None = None
+    supports_max_tokens: bool | None = None
 
 
 class ModelRouter:
@@ -51,7 +53,11 @@ class ModelRouter:
             attributes={
                 "gen_ai.system": request.provider,
                 "gen_ai.request.model": request.model,
-                "gen_ai.request.temperature": request.temperature,
+                **(
+                    {"gen_ai.request.temperature": request.temperature}
+                    if request.temperature is not None
+                    else {}
+                ),
                 "gen_ai.operation.name": "chat",
             },
         ) as current_span:
@@ -94,6 +100,8 @@ class ModelRouter:
                         temperature=request.temperature,
                         max_tokens=request.max_tokens,
                         timeout=request.timeout,
+                        supports_temperature=request.supports_temperature,
+                        supports_max_tokens=request.supports_max_tokens,
                     )
             if not is_fake:
                 self._breaker.record_success(request.provider)

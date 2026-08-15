@@ -1,51 +1,19 @@
 "use client";
 
-import { ModelProvider, MemoryType } from "@aios/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/app-shell";
 import { EntityCard } from "@/components/common/entity-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/card";
-import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/client";
 import { Bot } from "lucide-react";
 
 export default function AgentsPage() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["agents"],
     queryFn: () => api.agents.list({ limit: 100 }),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      api.agents.create({
-        name: `Agent ${Date.now()}`,
-        role: "Assistant",
-        goal: "Help complete tasks",
-        systemPrompt: "You are a helpful AI assistant.",
-        modelProvider: ModelProvider.OLLAMA,
-        modelId: "llama3.2",
-        temperature: 0.7,
-        memoryType: MemoryType.SESSION,
-        retryMax: 2,
-        retryBackoffMs: 1000,
-      }),
-    onSuccess: (agent) => {
-      void queryClient.invalidateQueries({ queryKey: ["agents"] });
-      router.push(`/agents/${agent.id}`);
-    },
-    onError: (err) =>
-      toast({
-        title: "Create failed",
-        description: formatApiError(err),
-        variant: "error",
-      }),
   });
 
   if (error) {
@@ -63,12 +31,9 @@ export default function AgentsPage() {
         title="Agents"
         description="Reusable, versioned AI agents"
         actions={
-          <Button
-            onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending}
-          >
-            New agent
-          </Button>
+          <Link href="/agents/new">
+            <Button>New agent</Button>
+          </Link>
         }
       />
 
@@ -95,12 +60,12 @@ export default function AgentsPage() {
       ) : (
         <EmptyState
           title="No agents yet"
-          description="Create an agent to use in workflow nodes."
+          description="Describe the agent you need and we will draft it."
           icon={<Bot className="h-8 w-8" />}
           action={
-            <Button onClick={() => createMutation.mutate()}>
-              Create agent
-            </Button>
+            <Link href="/agents/new">
+              <Button>Create agent</Button>
+            </Link>
           }
         />
       )}

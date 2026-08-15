@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Download, Play, Save, Upload, CheckCircle2 } from "lucide-react";
 import { validateGraphSpec, type GraphSpec } from "@aios/shared";
 import { PageHeader } from "@/components/layout/app-shell";
@@ -12,6 +12,7 @@ import { NodePalette } from "@/components/workflow/node-palette";
 import { NodeConfigPanel } from "@/components/workflow/node-config-panel";
 import { ValidationConsole } from "@/components/workflow/validation-console";
 import { WorkflowCanvas } from "@/components/workflow/workflow-canvas";
+import { WorkflowCopilot } from "@/components/workflow/workflow-copilot";
 import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/client";
 import { createEmptyGraph } from "@/lib/graph/defaults";
@@ -31,7 +32,11 @@ export function WorkflowBuilder({ workflowId }: { workflowId: string }) {
   const setValidationErrors = useCanvasStore((s) => s.setValidationErrors);
   const setSelectedNodeId = useCanvasStore((s) => s.setSelectedNodeId);
   const setIsSaving = useCanvasStore((s) => s.setIsSaving);
+  const setGraphSpec = useCanvasStore((s) => s.setGraphSpec);
   const reset = useCanvasStore((s) => s.reset);
+  const [rightPanel, setRightPanel] = useState<"copilot" | "properties">(
+    "copilot",
+  );
 
   const {
     data: workflow,
@@ -76,6 +81,12 @@ export function WorkflowBuilder({ workflowId }: { workflowId: string }) {
   }, [workflow, versions, workflowId, setWorkflow, setValidationErrors, reset]);
 
   const selectedNode = graphSpec?.nodes.find((n) => n.id === selectedNodeId);
+
+  useEffect(() => {
+    if (selectedNodeId) {
+      setRightPanel("properties");
+    }
+  }, [selectedNodeId]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -281,14 +292,54 @@ export function WorkflowBuilder({ workflowId }: { workflowId: string }) {
           />
         </div>
 
-        <aside className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-          {selectedNode ? (
-            <NodeConfigPanel node={selectedNode} />
-          ) : (
-            <div className="flex h-full items-center justify-center p-6 text-center text-sm text-zinc-500">
-              Select a node to configure
-            </div>
-          )}
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex gap-1 border-b border-zinc-200 p-2 dark:border-zinc-800">
+            <Button
+              type="button"
+              size="sm"
+              variant={rightPanel === "copilot" ? "default" : "ghost"}
+              onClick={() => setRightPanel("copilot")}
+            >
+              Copilot
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={rightPanel === "properties" ? "default" : "ghost"}
+              onClick={() => setRightPanel("properties")}
+            >
+              Properties
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden">
+            {rightPanel === "copilot" ? (
+              <WorkflowCopilot
+                graphSpec={graphSpec}
+                onApplyDraft={(draft) => {
+                  setGraphSpec({
+                    ...draft.graphSpec,
+                    meta: {
+                      ...draft.graphSpec.meta,
+                      name: draft.name,
+                      ...(draft.description
+                        ? { description: draft.description }
+                        : {}),
+                    },
+                  });
+                  const result = validateGraphSpec(draft.graphSpec);
+                  setValidationErrors(result.errors);
+                }}
+              />
+            ) : selectedNode ? (
+              <div className="h-full overflow-auto">
+                <NodeConfigPanel node={selectedNode} />
+              </div>
+            ) : (
+              <div className="flex h-full items-center justify-center p-6 text-center text-sm text-zinc-500">
+                Select a node to configure
+              </div>
+            )}
+          </div>
         </aside>
       </div>
     </div>

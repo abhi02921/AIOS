@@ -28,11 +28,11 @@ export class AgentVersion {
   @Column({ type: 'int', name: 'version_number' })
   versionNumber!: number;
 
-  @Column({ type: 'varchar', name: 'role' })
-  role!: string;
+  @Column({ type: 'varchar', name: 'role', nullable: true })
+  role!: string | null;
 
-  @Column({ type: 'text', name: 'goal' })
-  goal!: string;
+  @Column({ type: 'text', name: 'goal', nullable: true })
+  goal!: string | null;
 
   @Column({ type: 'text', name: 'system_prompt' })
   systemPrompt!: string;
@@ -43,8 +43,14 @@ export class AgentVersion {
   @Column({ type: 'varchar', name: 'model_id' })
   modelId!: string;
 
-  @Column({ type: 'numeric', name: 'temperature', precision: 3, scale: 2 })
-  temperature!: string;
+  @Column({
+    type: 'numeric',
+    name: 'temperature',
+    precision: 3,
+    scale: 2,
+    nullable: true,
+  })
+  temperature!: string | null;
 
   @Column({ type: 'int', name: 'max_tokens', nullable: true })
   maxTokens!: number | null;

@@ -7,6 +7,8 @@ import {
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  ArrayMaxSize,
+  ArrayMinSize,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -16,6 +18,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -30,17 +33,21 @@ export class AgentToolConfigDto {
 }
 
 export class AgentVersionConfigDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  role!: string;
+  instructions?: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  goal!: string;
+  systemPrompt?: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  systemPrompt!: string;
+  role?: string;
+
+  @IsOptional()
+  @IsString()
+  goal?: string;
 
   @IsIn(Object.values(ModelProvider))
   modelProvider!: (typeof ModelProvider)[keyof typeof ModelProvider];
@@ -49,11 +56,12 @@ export class AgentVersionConfigDto {
   @IsNotEmpty()
   modelId!: string;
 
+  @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Max(2)
-  temperature!: number;
+  temperature?: number | null;
 
   @IsOptional()
   @Type(() => Number)
@@ -61,8 +69,9 @@ export class AgentVersionConfigDto {
   @Min(1)
   maxTokens?: number;
 
+  @IsOptional()
   @IsIn(Object.values(MemoryType))
-  memoryType!: (typeof MemoryType)[keyof typeof MemoryType];
+  memoryType?: (typeof MemoryType)[keyof typeof MemoryType];
 
   @IsOptional()
   @Type(() => Number)
@@ -134,4 +143,75 @@ export class ListAgentsQueryDto {
   @IsOptional()
   @IsString()
   cursor?: string;
+}
+
+export class GenerateChatMessageDto {
+  @IsIn(['user', 'assistant'])
+  role!: 'user' | 'assistant';
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(8000)
+  content!: string;
+}
+
+export class GenerateAgentDraftDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  instructions?: string;
+
+  @IsOptional()
+  @IsIn(Object.values(ModelProvider))
+  modelProvider?: (typeof ModelProvider)[keyof typeof ModelProvider];
+
+  @IsOptional()
+  @IsString()
+  modelId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(2)
+  temperature?: number | null;
+
+  @IsOptional()
+  @IsIn(Object.values(MemoryType))
+  memoryType?: (typeof MemoryType)[keyof typeof MemoryType];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AgentToolConfigDto)
+  tools?: AgentToolConfigDto[];
+}
+
+export class GenerateAgentDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => GenerateChatMessageDto)
+  messages!: GenerateChatMessageDto[];
+
+  @IsOptional()
+  @IsIn(Object.values(ModelProvider))
+  modelProvider?: (typeof ModelProvider)[keyof typeof ModelProvider];
+
+  @IsOptional()
+  @IsString()
+  modelId?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GenerateAgentDraftDto)
+  draft?: GenerateAgentDraftDto;
 }

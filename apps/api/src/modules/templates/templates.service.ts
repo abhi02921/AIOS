@@ -179,6 +179,7 @@ export class TemplatesService {
       description: agent.description,
       role: agent.role,
       goal: agent.goal,
+      instructions: agent.instructions,
       systemPrompt: agent.systemPrompt,
       modelProvider: agent.modelProvider,
       modelId: agent.modelId,

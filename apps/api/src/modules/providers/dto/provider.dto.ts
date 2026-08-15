@@ -3,6 +3,8 @@ import { ProviderId } from '../constants/providers.constants';
 export interface ProviderModelDto {
   id: string;
   name: string;
+  supportsTemperature: boolean;
+  supportsMaxTokens: boolean;
 }
 
 export interface ProviderSummaryDto {

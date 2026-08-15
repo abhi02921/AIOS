@@ -16,18 +16,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, ErrorState, Skeleton } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { SchemaForm } from "@/components/forms/schema-form";
-import { api, type CreateAgentPayload } from "@/lib/api/endpoints";
+import { api } from "@/lib/api/endpoints";
 import { formatApiError } from "@/lib/api/client";
+import { samplingForSave, showsMaxTokens, showsTemperature } from "@/lib/models/capabilities";
 
 type AgentFormValues = {
   name: string;
   description?: string;
-  role: string;
-  goal: string;
-  systemPrompt: string;
+  instructions: string;
   modelProvider: string;
   modelId: string;
-  temperature: number;
+  temperature?: number | null;
   memoryType: string;
   retryMax: number;
   retryBackoffMs: number;
@@ -72,9 +71,7 @@ export default function AgentEditorPage() {
     defaultValues: {
       name: "",
       description: "",
-      role: "",
-      goal: "",
-      systemPrompt: "",
+      instructions: "",
       modelProvider: ModelProvider.OLLAMA,
       modelId: "llama3.2",
       temperature: 0.7,
@@ -97,10 +94,9 @@ export default function AgentEditorPage() {
       );
       form.reset({
         name: agent.name,
-        description: agent.description ?? undefined,
-        role: currentVersion.role,
-        goal: currentVersion.goal,
-        systemPrompt: currentVersion.systemPrompt,
+        description: agent.description ?? "",
+        instructions:
+          currentVersion.instructions || currentVersion.systemPrompt,
         modelProvider: currentVersion.modelProvider,
         modelId: currentVersion.modelId,
         temperature: currentVersion.temperature,
@@ -117,12 +113,15 @@ export default function AgentEditorPage() {
   const saveMutation = useMutation({
     mutationFn: (values: AgentFormValues) => {
       const { name, description, ...versionConfig } = values;
+      const selected = providers?.items
+        .find((provider) => provider.id === versionConfig.modelProvider)
+        ?.models.find((model) => model.id === versionConfig.modelId);
       return Promise.all([
         api.agents.update(params.id, { name, description }),
-        api.agents.createVersion(
-          params.id,
-          versionConfig as Omit<CreateAgentPayload, "name" | "description">,
-        ),
+        api.agents.createVersion(params.id, {
+          ...versionConfig,
+          ...samplingForSave(selected, versionConfig),
+        }),
       ]);
     },
     onSuccess: () => {
@@ -149,9 +148,15 @@ export default function AgentEditorPage() {
     control: form.control,
     name: "modelProvider",
   });
+  const modelId = useWatch({ control: form.control, name: "modelId" });
   const temperature = useWatch({ control: form.control, name: "temperature" });
   const attachedTools = useWatch({ control: form.control, name: "tools" }) ?? [];
   const selectedProvider = providers?.items.find((p) => p.id === modelProvider);
+  const selectedModel = selectedProvider?.models.find(
+    (model) => model.id === modelId,
+  );
+  const showTemperature = showsTemperature(selectedModel);
+  const showMaxTokens = showsMaxTokens(selectedModel);
 
   const connectedConnectorIds = new Set(
     (connections?.items ?? [])
@@ -161,7 +166,9 @@ export default function AgentEditorPage() {
 
   const attachableTools = (tools?.items ?? []).filter((tool) => {
     if (tool.kind !== "mcp") return true;
-    return Boolean(tool.connectorId && connectedConnectorIds.has(tool.connectorId));
+    return Boolean(
+      tool.connectorId && connectedConnectorIds.has(tool.connectorId),
+    );
   });
 
   const toggleTool = (toolId: string, key: string) => {
@@ -195,7 +202,7 @@ export default function AgentEditorPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={agent.name}
-        description="Configure agent behavior, model, tools, and retry settings"
+        description="Configure instructions, model, tools, and retry settings"
         actions={
           <>
             <Link href="/agents">
@@ -233,19 +240,15 @@ export default function AgentEditorPage() {
               <Input id="name" {...form.register("name", { required: true })} />
             </div>
             <div>
-              <Label htmlFor="role">Role</Label>
-              <Input id="role" {...form.register("role", { required: true })} />
+              <Label htmlFor="description">Description</Label>
+              <Input id="description" {...form.register("description")} />
             </div>
             <div>
-              <Label htmlFor="goal">Goal</Label>
-              <Input id="goal" {...form.register("goal", { required: true })} />
-            </div>
-            <div>
-              <Label htmlFor="systemPrompt">System prompt</Label>
+              <Label htmlFor="instructions">Instructions</Label>
               <Textarea
-                id="systemPrompt"
-                rows={6}
-                {...form.register("systemPrompt", { required: true })}
+                id="instructions"
+                rows={8}
+                {...form.register("instructions", { required: true })}
               />
             </div>
           </CardContent>
@@ -284,31 +287,38 @@ export default function AgentEditorPage() {
             <div>
               <Label htmlFor="modelId">Model</Label>
               <Select id="modelId" {...form.register("modelId")}>
-                {selectedProvider?.models.map((m) => (
+                {(selectedProvider?.models ?? []).map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label ?? m.name ?? m.id}
                   </option>
-                )) ?? <option value="llama3.2">llama3.2</option>}
+                ))}
+                {selectedProvider?.models?.length ? null : (
+                  <option value="llama3.2">llama3.2</option>
+                )}
               </Select>
             </div>
-            <div>
-              <Label htmlFor="temperature">Temperature ({temperature})</Label>
-              <input
-                id="temperature"
-                type="range"
-                min={0}
-                max={2}
-                step={0.1}
-                className="w-full"
-                {...form.register("temperature", { valueAsNumber: true })}
-              />
-            </div>
+            {showTemperature ? (
+              <div>
+                <Label htmlFor="temperature">
+                  Temperature ({temperature ?? 0})
+                </Label>
+                <input
+                  id="temperature"
+                  type="range"
+                  min={0}
+                  max={2}
+                  step={0.1}
+                  className="w-full"
+                  {...form.register("temperature", { valueAsNumber: true })}
+                />
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="space-y-4 pt-5">
-            <h3 className="font-semibold">Memory & retry</h3>
+            <h3 className="font-semibold">Advanced</h3>
             <div>
               <Label htmlFor="memoryType">Memory</Label>
               <Select id="memoryType" {...form.register("memoryType")}>
@@ -335,14 +345,16 @@ export default function AgentEditorPage() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="maxTokens">Max tokens</Label>
-                <Input
-                  id="maxTokens"
-                  type="number"
-                  {...form.register("maxTokens", { valueAsNumber: true })}
-                />
-              </div>
+              {showMaxTokens ? (
+                <div>
+                  <Label htmlFor="maxTokens">Max tokens</Label>
+                  <Input
+                    id="maxTokens"
+                    type="number"
+                    {...form.register("maxTokens", { valueAsNumber: true })}
+                  />
+                </div>
+              ) : null}
               <div>
                 <Label htmlFor="timeoutSeconds">Timeout (s)</Label>
                 <Input
@@ -360,8 +372,8 @@ export default function AgentEditorPage() {
             <CardContent className="space-y-4 pt-5">
               <h3 className="font-semibold">Tools</h3>
               <p className="text-sm text-zinc-500">
-                Built-ins are always available. MCP tools appear after you connect
-                them on the Tools page.
+                Built-ins are always available. MCP tools appear after you
+                connect them on the Tools page.
               </p>
               <ul className="space-y-3">
                 {attachableTools.map((tool) => {

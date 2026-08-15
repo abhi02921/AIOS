@@ -10,17 +10,19 @@ import type {
 import { Agent } from '../entities/agent.entity';
 import { AgentVersion } from '../entities/agent-version.entity';
 import { AgentVersionTool } from '../entities/agent-version-tool.entity';
+import { parseStoredTemperature } from '../utils/agent-instructions.util';
 
 export interface AgentVersionResponse {
   id: UUID;
   agentId: UUID;
   versionNumber: number;
-  role: string;
-  goal: string;
+  role: string | null;
+  goal: string | null;
+  instructions: string;
   systemPrompt: string;
   modelProvider: ModelProvider;
   modelId: string;
-  temperature: number;
+  temperature: number | null;
   maxTokens: number | null;
   memoryType: MemoryType;
   retryMax: number;
@@ -64,10 +66,11 @@ export function toAgentVersionResponse(
     versionNumber: version.versionNumber,
     role: version.role,
     goal: version.goal,
+    instructions: version.systemPrompt,
     systemPrompt: version.systemPrompt,
     modelProvider: version.modelProvider,
     modelId: version.modelId,
-    temperature: Number(version.temperature),
+    temperature: parseStoredTemperature(version.temperature),
     maxTokens: version.maxTokens,
     memoryType: version.memoryType,
     retryMax: version.retryMax,

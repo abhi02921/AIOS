@@ -4,7 +4,9 @@ import { internalProblem } from '../workspaces/exceptions/problem.exception';
 import {
   ANTHROPIC_MODELS,
   FAKE_MODELS,
+  OLLAMA_FALLBACK_MODELS,
   OPENAI_MODELS,
+  withLiveModelCapabilities,
 } from './constants/provider-models.constants';
 import {
   isFakeProviderEnabled,
@@ -49,11 +51,53 @@ export class ProvidersService {
         id: ProviderId.OLLAMA,
         name: PROVIDER_LABELS[ProviderId.OLLAMA],
         configured: false,
-        models: [{ id: 'llama3.2', name: 'llama3.2' }],
+        models: [...OLLAMA_FALLBACK_MODELS],
       });
     }
 
     return { providers };
+  }
+
+  firstConfiguredProvider(
+    catalog: ProvidersResponseDto,
+  ): ProviderSummaryDto | null {
+    return catalog.providers.find((provider) => provider.configured) ?? null;
+  }
+
+  resolveChatModel(
+    catalog: ProvidersResponseDto,
+    preferredProvider?: string,
+    preferredModelId?: string,
+  ): { provider: ProviderSummaryDto; model: ProviderModelDto } | null {
+    const configured = catalog.providers.filter(
+      (provider) => provider.configured && provider.models.length > 0,
+    );
+    if (configured.length === 0) {
+      return null;
+    }
+    const provider =
+      configured.find((item) => item.id === preferredProvider) ?? configured[0];
+    const model =
+      provider.models.find((item) => item.id === preferredModelId) ??
+      provider.models[0];
+    if (!model) {
+      return null;
+    }
+    return { provider, model };
+  }
+
+  getOpenAiApiKey(): string | null {
+    return this.configService.get<string>(PROVIDER_ENV.OPENAI_API_KEY) ?? null;
+  }
+
+  getAnthropicApiKey(): string | null {
+    return (
+      this.configService.get<string>(PROVIDER_ENV.ANTHROPIC_API_KEY) ?? null
+    );
+  }
+
+  resolveOllamaBaseUrl(): string {
+    return this.getOllamaBaseUrl() ?? OLLAMA_DEFAULT_BASE_URL;
   }
 
   assertFakeProviderAllowed(): void {
@@ -128,7 +172,7 @@ export class ProvidersService {
         id: ProviderId.OLLAMA,
         name: PROVIDER_LABELS[ProviderId.OLLAMA],
         configured: false,
-        models: [{ id: 'llama3.2', name: 'llama3.2' }],
+        models: [...OLLAMA_FALLBACK_MODELS],
       };
     }
   }
@@ -167,7 +211,7 @@ export class ProvidersService {
             `Ollama model entry at ${url} is missing a name/model identifier`,
           );
         }
-        return { id, name: id };
+        return withLiveModelCapabilities(id);
       });
     } catch (error) {
       if (error instanceof Error && error.name === 'TimeoutError') {

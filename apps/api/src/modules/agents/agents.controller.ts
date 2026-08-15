@@ -11,21 +11,31 @@ import {
   Query,
 } from '@nestjs/common';
 import { AgentsService } from './agents.service';
+import { AgentGenerateService } from './agent-generate.service';
 import {
   CloneAgentDto,
   CreateAgentDto,
   CreateAgentVersionDto,
+  GenerateAgentDto,
   ListAgentsQueryDto,
   UpdateAgentDto,
 } from './dto/agent.dto';
 
 @Controller('agents')
 export class AgentsController {
-  constructor(private readonly agentsService: AgentsService) {}
+  constructor(
+    private readonly agentsService: AgentsService,
+    private readonly agentGenerateService: AgentGenerateService,
+  ) {}
 
   @Get()
   list(@Query() query: ListAgentsQueryDto) {
     return this.agentsService.list(query);
+  }
+
+  @Post('generate')
+  generate(@Body() dto: GenerateAgentDto) {
+    return this.agentGenerateService.generate(dto);
   }
 
   @Post()
