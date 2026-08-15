@@ -1,0 +1,13 @@
+.git
+.next
+.turbo
+.venv
+**/.next
+**/.venv
+**/__pycache__
+**/coverage
+**/dist
+**/node_modules
+node_modules
+playwright-report
+test-results

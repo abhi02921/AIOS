@@ -1,0 +1,195 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "name": "All node types",
+    "description": "Deterministic golden fixture for contract and runtime tests.",
+    "guardrails": {
+      "maxSteps": 50,
+      "maxTokens": 100000,
+      "maxCostUsd": 2,
+      "maxSeconds": 600
+    }
+  },
+  "nodes": [
+    {
+      "id": "n_trigger",
+      "type": "trigger",
+      "position": { "x": 0, "y": 0 },
+      "properties": {
+        "triggerType": "manual",
+        "inputSchema": {
+          "type": "object",
+          "required": ["task"],
+          "properties": {
+            "task": { "type": "string" }
+          }
+        }
+      }
+    },
+    {
+      "id": "n_agent",
+      "type": "agent",
+      "position": { "x": 200, "y": 0 },
+      "properties": {
+        "agentRef": {
+          "agentId": "019bbf7a-5c01-7d63-9ab7-a7fa83d4a901",
+          "version": "current"
+        },
+        "inputMapping": {
+          "task": "{{input.task}}"
+        }
+      }
+    },
+    {
+      "id": "n_team",
+      "type": "team",
+      "position": { "x": 400, "y": 0 },
+      "properties": {
+        "teamRef": {
+          "teamId": "019bbf7a-5c01-7d63-9ab7-a7fa83d4a902"
+        },
+        "mode": "dynamic",
+        "supervisorConfig": {
+          "maxTurns": 4,
+          "retryMax": 1
+        }
+      }
+    },
+    {
+      "id": "n_parallel",
+      "type": "parallel",
+      "position": { "x": 600, "y": 0 },
+      "properties": {
+        "branches": [
+          { "id": "tool_branch", "label": "Tool check" },
+          { "id": "approval_branch", "label": "Human review" }
+        ],
+        "joinNodeId": "n_decision",
+        "failurePolicy": "fail_fast",
+        "joinPolicy": "all"
+      }
+    },
+    {
+      "id": "n_tool",
+      "type": "tool",
+      "position": { "x": 800, "y": -120 },
+      "properties": {
+        "toolId": "json_transform",
+        "config": {}
+      }
+    },
+    {
+      "id": "n_approval",
+      "type": "human_approval",
+      "position": { "x": 800, "y": 120 },
+      "properties": {
+        "title": "Review result",
+        "instructions": "Approve, edit, or reject the proposed output.",
+        "presentMapping": {
+          "result": "{{nodes.n_agent}}"
+        },
+        "editableSchema": {
+          "type": "object",
+          "properties": {
+            "comment": { "type": "string" }
+          }
+        }
+      }
+    },
+    {
+      "id": "n_decision",
+      "type": "decision",
+      "position": { "x": 1000, "y": 0 },
+      "properties": {
+        "conditions": [
+          {
+            "id": "repeat",
+            "label": "Repeat requested",
+            "when": {
+              "field": "input.repeat",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ],
+        "defaultHandle": "done"
+      }
+    },
+    {
+      "id": "n_loop",
+      "type": "loop",
+      "position": { "x": 1200, "y": -100 },
+      "properties": {
+        "mode": "count",
+        "count": 2,
+        "maxIterations": 2
+      }
+    },
+    {
+      "id": "n_done",
+      "type": "agent",
+      "position": { "x": 1400, "y": 100 },
+      "properties": {
+        "agentRef": {
+          "agentId": "019bbf7a-5c01-7d63-9ab7-a7fa83d4a903",
+          "version": 1
+        },
+        "outputKey": "final"
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "n_trigger", "target": "n_agent" },
+    { "id": "e2", "source": "n_agent", "target": "n_team" },
+    { "id": "e3", "source": "n_team", "target": "n_parallel" },
+    {
+      "id": "e4",
+      "source": "n_parallel",
+      "target": "n_tool",
+      "sourceHandle": "tool_branch"
+    },
+    {
+      "id": "e5",
+      "source": "n_parallel",
+      "target": "n_approval",
+      "sourceHandle": "approval_branch"
+    },
+    { "id": "e6", "source": "n_tool", "target": "n_decision" },
+    {
+      "id": "e7",
+      "source": "n_approval",
+      "target": "n_decision",
+      "sourceHandle": "approved"
+    },
+    {
+      "id": "e8",
+      "source": "n_approval",
+      "target": "n_decision",
+      "sourceHandle": "rejected"
+    },
+    {
+      "id": "e9",
+      "source": "n_decision",
+      "target": "n_loop",
+      "sourceHandle": "repeat"
+    },
+    {
+      "id": "e10",
+      "source": "n_decision",
+      "target": "n_done",
+      "sourceHandle": "done"
+    },
+    {
+      "id": "e11",
+      "source": "n_loop",
+      "target": "n_agent",
+      "sourceHandle": "iterate"
+    },
+    {
+      "id": "e12",
+      "source": "n_loop",
+      "target": "n_done",
+      "sourceHandle": "exit"
+    }
+  ]
+}

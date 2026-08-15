@@ -1,0 +1,75 @@
+[project]
+name = "aios-runtime"
+version = "0.1.0"
+description = "Durable LangGraph runtime for AIOS workflows"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.117.0",
+    "fastapi>=0.139.2",
+    "httpx>=0.28.1",
+    "jsonschema>=4.26.0",
+    "langgraph>=1.2.9",
+    "langgraph-checkpoint-postgres>=3.1.0",
+    "openai>=2.46.0",
+    "opentelemetry-api>=1.44.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.44.0",
+    "opentelemetry-sdk>=1.44.0",
+    "psycopg[binary,pool]>=3.3.4",
+    "pydantic>=2.13.4",
+    "pydantic-settings>=2.14.2",
+    "redis>=8.0.1",
+    "structlog>=26.1.0",
+    "tenacity>=9.1.4",
+    "uvicorn[standard]>=0.51.0",
+]
+
+[project.scripts]
+aios-runtime = "aios_runtime:main"
+aios-generate-contracts = "aios_runtime.contract_codegen:main"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+addopts = "-q"
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+ignore = ["B012", "ASYNC109"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["aios_runtime"]
+check_untyped_defs = true
+warn_unused_ignores = true
+exclude = "(^|/)src/aios_runtime/generated/"
+
+[[tool.mypy.overrides]]
+module = ["aios_runtime.generated.*"]
+follow_imports = "skip"
+ignore_errors = true
+
+[tool.uv.build-backend]
+module-name = "aios_runtime"
+module-root = "src"
+
+[dependency-groups]
+dev = [
+    "datamodel-code-generator>=0.69.0",
+    "mypy>=2.3.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "respx>=0.23.1",
+    "ruff>=0.15.22",
+    "types-jsonschema",
+]

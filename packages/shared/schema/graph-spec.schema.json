@@ -1,0 +1,667 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aios.dev/schema/graph-spec/1.0",
+  "title": "GraphSpec",
+  "type": "object",
+  "required": ["schemaVersion", "meta", "nodes", "edges"],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 250,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "nodeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "jsonSchema": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "inputMapping": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["field", "op"],
+          "properties": {
+            "field": {
+              "type": "string",
+              "pattern": "^(input|nodes|meta)(\\.[A-Za-z0-9_-]+)+$"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "gt",
+                "gte",
+                "lt",
+                "lte",
+                "contains",
+                "exists",
+                "in"
+              ]
+            },
+            "value": true
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "op": {
+                    "const": "exists"
+                  }
+                },
+                "required": ["op"]
+              },
+              "then": {},
+              "else": {
+                "required": ["value"],
+                "properties": {
+                  "value": true
+                }
+              }
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["all"],
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["any"],
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "guardrails": {
+      "type": "object",
+      "properties": {
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCostUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        }
+      },
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "guardrails": {
+          "$ref": "#/$defs/guardrails"
+        }
+      },
+      "additionalProperties": false
+    },
+    "position": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "baseNode": {
+      "type": "object",
+      "required": ["id", "type", "position", "properties"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nodeId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "properties": {
+          "type": "object"
+        }
+      }
+    },
+    "triggerNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "trigger"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["triggerType", "inputSchema"],
+              "properties": {
+                "triggerType": {
+                  "enum": ["manual", "api"]
+                },
+                "inputSchema": {
+                  "$ref": "#/$defs/jsonSchema"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "agentNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "agent"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["agentRef"],
+              "properties": {
+                "agentRef": {
+                  "type": "object",
+                  "required": ["agentId", "version"],
+                  "properties": {
+                    "agentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "version": {
+                      "oneOf": [
+                        {
+                          "const": "current"
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "promptOverride": {
+                  "type": "string",
+                  "maxLength": 50000
+                },
+                "inputMapping": {
+                  "$ref": "#/$defs/inputMapping"
+                },
+                "outputKey": {
+                  "$ref": "#/$defs/nodeId"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "teamNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "team"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["teamRef", "mode"],
+              "properties": {
+                "teamRef": {
+                  "type": "object",
+                  "required": ["teamId"],
+                  "properties": {
+                    "teamId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "mode": {
+                  "enum": ["sequential", "dynamic"]
+                },
+                "supervisorConfig": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string",
+                      "maxLength": 20000
+                    },
+                    "maxTurns": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "retryMax": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "inputMapping": {
+                  "$ref": "#/$defs/inputMapping"
+                },
+                "outputKey": {
+                  "$ref": "#/$defs/nodeId"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "decisionNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "decision"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["conditions", "defaultHandle"],
+              "properties": {
+                "conditions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "label", "when"],
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/nodeId"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "when": {
+                        "$ref": "#/$defs/condition"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "defaultHandle": {
+                  "$ref": "#/$defs/nodeId"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "loopNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "loop"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["mode", "maxIterations"],
+              "properties": {
+                "mode": {
+                  "enum": ["count", "while"]
+                },
+                "maxIterations": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "whileCondition": {
+                  "$ref": "#/$defs/condition"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "count"
+                      }
+                    },
+                    "required": ["mode"]
+                  },
+                  "then": {
+                    "required": ["count"]
+                  },
+                  "else": {
+                    "required": ["whileCondition"]
+                  }
+                }
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "parallelNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "parallel"
+            },
+            "properties": {
+              "type": "object",
+              "required": [
+                "branches",
+                "joinNodeId",
+                "failurePolicy",
+                "joinPolicy"
+              ],
+              "properties": {
+                "branches": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 16,
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "label"],
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/nodeId"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "joinNodeId": {
+                  "$ref": "#/$defs/nodeId"
+                },
+                "failurePolicy": {
+                  "const": "fail_fast"
+                },
+                "joinPolicy": {
+                  "const": "all"
+                },
+                "outputKey": {
+                  "$ref": "#/$defs/nodeId"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "humanApprovalNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "human_approval"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["title", "instructions"],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "instructions": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "presentMapping": {
+                  "$ref": "#/$defs/inputMapping"
+                },
+                "editableSchema": {
+                  "$ref": "#/$defs/jsonSchema"
+                },
+                "timeoutSeconds": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2592000
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "toolNode": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseNode"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "tool"
+            },
+            "properties": {
+              "type": "object",
+              "required": ["toolId", "config"],
+              "properties": {
+                "toolId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "config": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "inputMapping": {
+                  "$ref": "#/$defs/inputMapping"
+                },
+                "outputKey": {
+                  "$ref": "#/$defs/nodeId"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/triggerNode"
+        },
+        {
+          "$ref": "#/$defs/agentNode"
+        },
+        {
+          "$ref": "#/$defs/teamNode"
+        },
+        {
+          "$ref": "#/$defs/decisionNode"
+        },
+        {
+          "$ref": "#/$defs/loopNode"
+        },
+        {
+          "$ref": "#/$defs/parallelNode"
+        },
+        {
+          "$ref": "#/$defs/humanApprovalNode"
+        },
+        {
+          "$ref": "#/$defs/toolNode"
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "source", "target"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nodeId"
+        },
+        "source": {
+          "$ref": "#/$defs/nodeId"
+        },
+        "target": {
+          "$ref": "#/$defs/nodeId"
+        },
+        "sourceHandle": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/nodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

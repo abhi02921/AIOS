@@ -1,0 +1,10 @@
+---
+description: Never create or use Cursor canvases
+alwaysApply: true
+---
+
+# No canvases
+
+Do not create, edit, update, or suggest `.canvas.tsx` files.
+
+Never use the canvas skill. Answer with normal chat text (and code citations when needed). Prefer concise prose or markdown tables in chat over any standalone visual artifact.

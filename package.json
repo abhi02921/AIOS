@@ -1,0 +1,31 @@
+{
+  "name": "aios",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev --parallel",
+    "format": "prettier --write .",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "runtime:dev": "uv run --project apps/runtime aios-runtime",
+    "runtime:test": "uv run --project apps/runtime pytest",
+    "runtime:lint": "uv run --project apps/runtime ruff check .",
+    "runtime:format": "uv run --project apps/runtime ruff format .",
+    "docker:up": "bash scripts/docker.sh up",
+    "docker:up:all": "bash scripts/docker.sh up --all",
+    "docker:down": "bash scripts/docker.sh down",
+    "docker:logs": "bash scripts/docker.sh logs"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.5",
+    "turbo": "^2.10.5",
+    "typescript": "^5.9.3"
+  }
+}

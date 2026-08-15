@@ -1,0 +1,19 @@
+node_modules/
+.pnpm-store/
+**/.next/
+**/.turbo/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/coverage/
+**/dist/
+**/playwright-report/
+**/test-results/
+
+# Generated or package-manager-owned files
+apps/api/src/database/migrations/1784670338197-InitialSchema.ts
+apps/runtime/src/aios_runtime/generated/
+packages/shared/src/generated/
+apps/runtime/uv.lock
+pnpm-lock.yaml

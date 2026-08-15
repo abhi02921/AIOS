@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aios.dev/schema/redis-envelope/1.0",
+  "title": "RedisEnvelope",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/runJobEnvelope"
+    },
+    {
+      "$ref": "#/$defs/runEventEnvelope"
+    }
+  ],
+  "$defs": {
+    "approvalDecision": {
+      "type": "object",
+      "required": ["approvalId", "action", "idempotencyKey"],
+      "properties": {
+        "approvalId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "action": {
+          "enum": ["approve", "reject", "edit"]
+        },
+        "editedPayload": true,
+        "comment": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "additionalProperties": false
+    },
+    "runJobEnvelope": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "jobId",
+        "type",
+        "runId",
+        "traceId",
+        "enqueuedAt"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "jobId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "enum": ["start", "resume", "cancel"]
+        },
+        "runId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "workflowVersionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "resolvedSpec": {
+          "type": "object"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "decision": {
+          "$ref": "#/$defs/approvalDecision"
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "enqueuedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "start"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["workflowVersionId", "resolvedSpec", "inputs"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "resume"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["decision"]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "runEventEnvelope": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "eventId",
+        "runId",
+        "sequence",
+        "type",
+        "occurredAt",
+        "traceId",
+        "data"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "runId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "enum": [
+            "run.status_changed",
+            "step.started",
+            "step.progress",
+            "step.finished",
+            "approval.requested",
+            "run.finished"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "workerId": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

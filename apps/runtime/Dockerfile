@@ -1,0 +1,17 @@
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
+ENV PYTHONUNBUFFERED=1
+ENV UV_COMPILE_BYTECODE=1
+ENV UV_LINK_MODE=copy
+
+WORKDIR /app
+
+COPY apps/runtime/pyproject.toml apps/runtime/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY apps/runtime .
+RUN uv sync --frozen --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
+EXPOSE 8000
+CMD ["aios-runtime"]
